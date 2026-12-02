@@ -15,7 +15,6 @@ import argparse
 import hashlib
 import html
 import json
-import math
 import random
 import re
 import shutil
@@ -34,9 +33,11 @@ PHOTOS_JSON = ROOT / "data" / "photos.json"
 OUT = ROOT / "docs"
 GENERATED = ["index.html", "404.html", "blog", "flowers", "assets", "og"]  # wiped and rebuilt every time
 
-# Runs before first paint so paper mode doesn't flash dark: saved choice, else the system setting.
+# Runs before first paint so light mode doesn't flash dark: saved choice, else the system setting.
+# ("paper" and "night" are what the choice was saved as before the redesign.)
 THEME_INIT = ('(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}'
-              't=t||(matchMedia("(prefers-color-scheme: light)").matches?"paper":"night");'
+              't=t=="paper"?"light":t=="night"?"dark":t;'
+              't=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");'
               'document.documentElement.dataset.theme=t})()')
 THEME_ICON = ('<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">'
               '<circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/>'
@@ -89,117 +90,11 @@ def summary(html_text, limit=200):
     return text[:limit].rsplit(" ", 1)[0].rstrip(".,;:") + "…"
 
 
-def sketch(key, strokes, *, cls, view, dots=(), freq=0.12, extra=""):
-    """Pen strokes as inline SVG, in the same hand as the flight path (static/js/flight.js).
-
-    Each stroke is (points, width, opacity, drift[, class]): it bends sideways along smooth noise by up to `drift`, and comes in
-    three versions that differ by a fraction of that. The CSS shows them in turn, so the line "boils" like old
-    hand-drawn animation. Seeded by `key`, so a rebuild draws the same thing.
-    """
-    rng = random.Random(key)
-
-    def wave(amp):
-        f1, f2 = rng.uniform(0.6, 1.4) * freq, rng.uniform(2, 3.5) * freq
-        p1, p2 = rng.uniform(0, 6.3), rng.uniform(0, 6.3)
-        return lambda d: amp * (0.7 * math.sin(d * f1 + p1) + 0.3 * math.sin(d * f2 + p2))
-
-    def dense(pts, step=2):
-        out = [pts[0]]
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-            n = max(1, math.ceil(math.hypot(x1 - x0, y1 - y0) / step))
-            out += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(1, n + 1)]
-        return out
-
-    lines = []
-    for pts, width, opacity, drift, *tag in strokes:
-        pts = dense(pts)
-        along = [0.0]
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-            along.append(along[-1] + math.hypot(x1 - x0, y1 - y0))
-        normals = []
-        for i in range(len(pts)):
-            (x0, y0), (x1, y1) = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
-            l = math.hypot(x1 - x0, y1 - y0) or 1
-            normals.append((-(y1 - y0) / l, (x1 - x0) / l))
-        lines.append((pts, along, normals, width, opacity, wave(drift), drift * 0.55, tag))
-
-    groups = []
-    for _ in range(3):
-        paths = []
-        for pts, along, normals, width, opacity, base, boil, tag in lines:
-            w = wave(boil)
-            d = " ".join(f"{x + nx * o:.2f},{y + ny * o:.2f}" for (x, y), (nx, ny), o in
-                         ((p, n, base(s) + w(s)) for p, n, s in zip(pts, normals, along)))
-            paths.append(f'<path d="M{d}" stroke-width="{width}"{f' opacity="{opacity}"' if opacity < 1 else ''}'
-                         f'{f' class="{tag[0]}"' if tag else ''}/>')
-        for x, y, r in dots:
-            paths.append(f'<circle cx="{x + rng.uniform(-.3, .3):.2f}" cy="{y + rng.uniform(-.3, .3):.2f}" r="{r}"/>')
-        groups.append(f"<g>{''.join(paths)}</g>")
-    return (f'<svg class="boil {cls}" viewBox="{view}"{extra} aria-hidden="true" focusable="false">'
-            f'{"".join(groups)}</svg>')
-
-
-def corner(key, flip=False):
-    """An L of two pen strokes that cross where they meet, with an ink dot on the crossing; `flip` turns it round."""
-    rng = random.Random(key)
-    j = lambda: rng.uniform(-0.6, 0.6)
-    down = [(3 + j(), 34), (2.6 + j(), 16), (2.2, -2.5)]
-    across = [(-2.5, 2.6), (16, 2.2 + j()), (34, 3 + j())]
-    again = ([(4.4, 27), (3.8, 7)] if rng.random() < 0.5 else [(8, 4.4), (27, 4)])  # gone over once more, faintly
-    strokes = [(down, 1.3, 1, 0.7), (across, 1.3, 1, 0.7), (again, 0.8, 0.5, 0.6)]
-    dots = [(2.4, 2.4, 1.7)]
-    if flip:
-        turn = lambda pts: [(40 - x, 40 - y) for x, y in pts]
-        strokes = [(turn(p), *rest) for p, *rest in strokes]
-        dots = [(40 - x, 40 - y, r) for x, y, r in dots]
-    return sketch(key, strokes, cls="corner corner--" + ("br" if flip else "tl"), view="0 0 40 40", dots=dots)
-
-
-def crane():
-    """A tower crane drawn as a constellation: stars at the joints, pen lines between, holding a gold star on its hook.
-
-    Two drawings in one box (260x230): the crane, and the hook on its cable, which the CSS swings from the trolley.
-    """
-    zig = lambda xs, y0, y1: [(x, y0 if i % 2 == 0 else y1) for i, x in enumerate(xs)]
-    frame = [
-        ([(96, 217), (96, 57)], 1.2, 1, 0.7),                       # mast
-        ([(112, 217), (112, 57)], 1.2, 1, 0.7),
-        ([(96 if i % 2 == 0 else 112, 217 - i * 26) for i in range(7)], 0.8, 0.6, 0.5),  # mast bracing
-        ([(96, 57), (104, 22), (112, 57)], 1.2, 1, 0.7),            # the peak
-        ([(38, 58), (248, 58)], 1.2, 1, 0.8),                        # jib and counter-jib
-        (zig([112, 130, 150, 170, 190, 210, 230], 58, 50), 0.8, 0.6, 0.5),  # jib lattice
-        ([(104, 22), (248, 58)], 0.9, 0.75, 0.9),                    # ties from the peak
-        ([(104, 22), (38, 58)], 0.9, 0.75, 0.9),
-        ([(44, 58), (44, 75), (66, 75), (66, 58)], 1.1, 1, 0.5),     # counterweight
-        ([(112, 60), (112, 73), (127, 73), (127, 60)], 1.1, 1, 0.5),  # cab
-        ([(68, 217), (142, 217)], 1, 0.6, 0.6),                      # ground
-    ]
-    joints = [(104, 22, 2.6), (248, 58, 2.3), (38, 58, 2.1), (96, 57, 1.6), (112, 57, 1.6),
-              (96, 217, 1.9), (112, 217, 1.9), (196, 60, 1.9), (55, 66, 1.3)]
-    body = sketch("crane", frame, cls="crane-frame", view="0 0 260 230", dots=joints)
-
-    # the hook: cable down from the trolley, a J, and a gold sparkle caught in it
-    tips = [(190, 141), (199, 150), (190, 159), (181, 150), (190, 141)]
-    star = [tips[0]]
-    for (ax, ay), (bx, by) in zip(tips, tips[1:]):
-        cx, cy = 190 + (ax + bx - 380) * 0.1, 150 + (ay + by - 300) * 0.1  # sides pulled in towards the middle
-        star += [((1 - t) ** 2 * ax + 2 * (1 - t) * t * cx + t * t * bx,
-                  (1 - t) ** 2 * ay + 2 * (1 - t) * t * cy + t * t * by) for t in (i / 6 for i in range(1, 7))]
-    hook = sketch("crane-hook", [
-        ([(196, 61), (196, 128)], 0.9, 0.8, 0.5),
-        ([(196, 128), (196, 135), (194.5, 139), (190.5, 141), (186.5, 139.5), (184.5, 135.5)], 1.3, 1, 0.3),
-        (star, 1.2, 1, 0.3, "gold"),
-    ], cls="crane-hook", view="0 0 260 230", dots=[(196, 128, 1.5)], freq=0.2)
-    return f'<div class="crane" data-clear>{body}{hook}</div>'  # data-clear: flight.js keeps its path off it
-
-
-def underline(key):
-    """A pen underline that stretches to the word: drawn in a 100x6 box, scaled to fit with the stroke width kept."""
-    rng = random.Random(key)
-    main = [(-1, 3.4 + rng.uniform(-.4, .4)), (50, 3 + rng.uniform(-.4, .4)), (101, 2.6 + rng.uniform(-.4, .4))]
-    again = [(rng.uniform(4, 14), 4.3), (rng.uniform(60, 80), 3.8)]
-    return sketch(key, [(main, 1.2, 1, 0.55), (again, 0.7, 0.5, 0.5)], cls="underline", view="0 0 100 6",
-                  freq=0.06, extra=' preserveAspectRatio="none"')
+def wire(form, paint=None):
+    """A box for one of the turning wireframes in static/js/wireframe.js: "butterfly" or "crane".
+    paint: the address of the picture the form's painted part is cut from (the butterfly's wing.webp)."""
+    picture = f' data-paint="{paint}"' if paint else ""
+    return f'<div class="wire" data-wire="{form}"{picture} aria-hidden="true"><canvas></canvas></div>'
 
 
 # ---------- loading ----------
@@ -252,8 +147,9 @@ class Builder:
         self.photo_by_id = {p["id"]: p for p in photos}
         self.css_v = hashlib.md5((STATIC / "css" / "site.css").read_bytes()).hexdigest()[:8]
         self.js_v = hashlib.md5((STATIC / "js" / "site.js").read_bytes()).hexdigest()[:8]
-        self.flight_v = hashlib.md5((STATIC / "js" / "flight.js").read_bytes()).hexdigest()[:8]
+        self.wire_v = hashlib.md5((STATIC / "js" / "wireframe.js").read_bytes()).hexdigest()[:8]
         self.icon_v = hashlib.md5((STATIC / "img" / "favicon.svg").read_bytes()).hexdigest()[:8]
+        self.wing_v = hashlib.md5((STATIC / "img" / "wing.webp").read_bytes()).hexdigest()[:8]
 
     def butterfly(self, key, cls=""):
         """Drawing, angle and flip are fixed per key, so rebuilds don't shuffle them."""
@@ -263,11 +159,8 @@ class Builder:
         return f'<span class="bfly {cls}" style="{style}" aria-hidden="true"><i></i></span>'
 
     def logo(self):
-        """The painted butterfly beside the name (the same drawing as the favicon). data-tail is where the end of
-        its body sits, as a fraction of the box, and data-dir the way the body points (degrees, clockwise from
-        east); flight.js starts the trail there."""
-        return (f'<span class="bfly bfly--name bfly--painted" data-tail="0.61 0.62" data-dir="42.5" aria-hidden="true">'
-                f'<img src="/assets/img/favicon.svg?v={self.icon_v}" alt=""></span>')
+        """The painted butterfly beside the name (the same drawing as the favicon)."""
+        return f'<img src="/assets/img/favicon.svg?v={self.icon_v}" width="24" height="24" alt="">'
 
     @staticmethod
     def alt(p):
@@ -302,7 +195,7 @@ class Builder:
         """path: this page's URL path. card: URL path of its preview image."""
         s = self.site
         nav = "".join(
-            f'<a href="{href}" aria-current="page">{key}{underline("nav-" + key)}</a>' if key == section
+            f'<a href="{href}" aria-current="page">{key}</a>' if key == section
             else f'<a href="{href}">{key}</a>'
             for key, href in [("about", "/"), ("blog", "/blog/"), ("flowers", "/flowers/")])
         links = "".join(f'<a href="{esc(l["href"])}">{esc(l["label"])}</a>' for l in s.get("links", []))
@@ -328,19 +221,19 @@ class Builder:
 <title>{esc(full_title)}</title>
 <meta name="description" content="{desc}">
 {social}
-<meta name="theme-color" content="#11110e">
+<meta name="theme-color" content="#0a1823">
 <meta name="color-scheme" content="dark light">
 <meta name="darkreader-lock">
 <script>{THEME_INIT}</script>
 <link rel="icon" href="/assets/img/favicon.svg?v={self.icon_v}" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/css/site.css?v={self.css_v}">
 <script src="/assets/js/site.js?v={self.js_v}" defer></script>
-<script src="/assets/js/flight.js?v={self.flight_v}" defer></script>
+<script src="/assets/js/wireframe.js?v={self.wire_v}" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="name" href="/">{esc(s['name'])}{self.logo()}</a>
+  <a class="name" href="/">{self.logo()}{esc(s['name'])}</a>
   <nav class="nav" aria-label="Main">{nav}</nav>
   <div class="right">
     <div class="elsewhere">{links}</div>
@@ -350,9 +243,6 @@ class Builder:
 <main id="main" class="page{' page--wide' if wide else ''}">
 {body}
 </main>
-<footer class="foot{' foot--wide' if wide else ''}">
-  <span>&copy; {date.today().year} {esc(s['title'])}</span>{links}
-</footer>
 </body>
 </html>
 """
@@ -361,11 +251,12 @@ class Builder:
         meta, body = self.about
         p = self.photo_by_id.get(meta.get("photo", ""))
         link = "" if "flowers" in self.closed else f' href="/flowers/{p["id"]}/"'
-        figure = (f'<figure class="about-photo"><a{link}>{self.img(p, "med", eager=True)}'
-                  f'{corner("about-tl")}{corner("about-br", flip=True)}</a>'
+        figure = (f'<figure class="about-photo"><a{link}>{self.img(p, "med", eager=True)}</a>'
                   f'<figcaption>{self.caption(p)}</figcaption></figure>') if p else ""
+        # the first thing on the page: the butterfly, painted from the drawing on one side, dissolving into lines
+        hero = f'<div class="hero">{wire("butterfly", paint=f"/assets/img/wing.webp?v={self.wing_v}")}</div>'
         return self.page(title=None, section="about", wide=bool(p), path="/", card="/og/about.jpg",
-                         body=f'<div class="about{" about--photo" if p else ""}"><div class="prose">{render(body)}</div>{figure}</div>')
+                         body=f'{hero}<div class="about{" about--photo" if p else ""}"><div class="prose">{render(body)}</div>{figure}</div>')
 
     def blog(self):
         counts = {}
@@ -427,7 +318,7 @@ class Builder:
                          path=f"/flowers/{p['id']}/", card=f"/img/photos/med/{p['id']}.webp", card_alt=self.alt(p))
 
     def under_construction(self, section):
-        body = f'<div class="building">{crane()}<div class="prose">{self.building_html}</div></div>'
+        body = f'<div class="building">{wire("crane")}<div class="prose">{self.building_html}</div></div>'
         return self.page(title=section, section=section, body=body, path=f"/{section}/", card=f"/og/{section}.jpg")
 
     def not_found(self):

@@ -18,7 +18,9 @@ Commit `docs/` along with your changes. GitHub Pages serves `main` → `/docs`.
 | Blog legend categories, name, top-right links | `content/site.toml` |
 | The line above the flower grid | `content/flowers.md` |
 | Photo names and alt text | `data/photos.json` |
-| Look | `static/css/site.css` (night and paper colours at the top) |
+| Look | `static/css/site.css` (dark and light colours at the top) |
+| The hologram butterfly and crane | `static/js/wireframe.js`: shapes, wing flap, speed, and at the top the dissolve (`BAND`, `CENTRE`, `SWEEP`, `GRAIN`, `LIFT`) and the scan lines and flicker. The orange and its glow are `--wire-ink` and `--wire-glow` in the CSS |
+| The painted part of the butterfly | `python tools/make_wing_texture.py` cuts `static/img/wing.webp` from the drawing in the project root; `PAINTED` in `wireframe.js` picks which side stays painted, `--paint-opacity` in the CSS its strength |
 
 A post starts with a settings block, then plain Markdown:
 
@@ -41,6 +43,8 @@ Every build also draws a share card for each post and page into `docs/og/` (see 
 the image X, LinkedIn or iMessage shows when someone shares the link.
 Anything written `[PLACEHOLDER ...]` shows up underlined in ochre until you replace it.
 
+Setting `building = ["blog"]` in `content/site.toml` swaps a section for the "you're early!" page.
+
 ## Adding photos
 
 1. Copy original JPEGs into `raw/` (never committed). Download originals so the capture date survives;
@@ -57,8 +61,17 @@ build.py              content + data -> docs/
 cards.py              share-card images, used by build.py
 content/              site.toml, about.md, flowers.md, posts/*.md
 data/photos.json      one entry per photo
-static/               css, js, butterfly drawings -> docs/assets/
+static/               css, js, fonts, butterfly drawings -> docs/assets/
 tools/                image scripts
 docs/                 the built site (img/ and CNAME are never touched by the build)
 raw/                  your original photos; gitignored, never committed
 ```
+
+## Credits
+
+- The wireframe engine in `static/js/wireframe.js` is adapted from WireframeForms in
+  [ThreeUI](https://github.com/MengTo/threeui) (MIT License, Copyright (c) 2026 Meng To).
+- STIXGeneral (the STIX Fonts, v1.1.1, from [stipub/stixfonts](https://github.com/stipub/stixfonts)) and JetBrains Mono
+  (`static/fonts/`; the mono is only for code) are under the SIL Open Font License; their licences sit beside them.
+  The STIX files are the official ones, unmodified: the licence reserves the name for unaltered copies, so they
+  aren't subset.

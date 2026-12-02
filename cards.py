@@ -1,8 +1,7 @@
 """Social preview cards: the image X, LinkedIn, iMessage etc. show when a link is shared.
 
 1200x630 JPEGs drawn with Pillow: title and footer on the left, one flower photo on the right.
-Fonts come from the system (Palatino/Georgia and Consolas on Windows), so cards look best
-built on the machine you write on. Used by build.py; not run directly.
+Set in the site's own fonts (static/fonts/). Used by build.py; not run directly.
 """
 from pathlib import Path
 
@@ -11,21 +10,20 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 W, H = 1200, 630
 MARGIN = 80
 PHOTO = 470
-BG = (17, 17, 14)
-TEXT = (216, 211, 193)
-DIM = (148, 143, 127)
+BG = (10, 24, 35)
+TEXT = (246, 249, 252)
+DIM = (159, 176, 192)
+RULE = (34, 56, 74)
 
-SERIF = ["C:/Windows/Fonts/pala.ttf", "C:/Windows/Fonts/georgia.ttf",
-         "/System/Library/Fonts/Supplemental/Georgia.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"]
-MONO = ["C:/Windows/Fonts/consola.ttf", "/System/Library/Fonts/Menlo.ttc",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"]
+FONTS = Path(__file__).resolve().parent / "static" / "fonts"
+SERIF = FONTS / "STIXGeneral-Regular.woff"
 
 
-def font(candidates, size):
-    for path in candidates:
-        if Path(path).exists():
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default(size=size)
+def font(path, size):
+    try:
+        return ImageFont.truetype(str(path), size)
+    except OSError:  # this Pillow can't read WOFF
+        return ImageFont.load_default(size=size)
 
 
 def wrap(draw, text, fnt, width):
@@ -57,7 +55,8 @@ def card(out, *, title, footer, photo=None, swatch=None):
         img.paste(square, (W - MARGIN - PHOTO, (H - PHOTO) // 2))
         text_w = W - 3 * MARGIN - PHOTO + 20
 
-    d.text((MARGIN, 104), "aaryans.page", font=font(MONO, 26), fill=DIM, anchor="ls")
+    d.text((MARGIN, 104), "A A R Y A N S . P A G E", font=font(SERIF, 22), fill=DIM, anchor="ls")
+    d.line((MARGIN, 128, MARGIN + text_w, 128), fill=RULE, width=1)
 
     # the largest size at which the title fits in four lines; truncate if even the smallest doesn't
     for size in (72, 64, 56, 50, 44):
@@ -78,7 +77,7 @@ def card(out, *, title, footer, photo=None, swatch=None):
         light = tuple(min(255, int(c * 1.9)) for c in (r, g, b))  # same lift as the legend swatches on the site
         d.rounded_rectangle((x, 523, x + 18, 541), radius=3, fill=light)
         x += 34
-    d.text((x, 541), footer, font=font(MONO, 26), fill=DIM, anchor="ls")
+    d.text((x, 541), footer.upper(), font=font(SERIF, 24), fill=DIM, anchor="ls")
 
     out.parent.mkdir(parents=True, exist_ok=True)
     img.save(out, quality=86, optimize=True, progressive=True)

@@ -13,7 +13,7 @@ building = ["blog"]
 # Drawings used for butterflies. Swap in scanned PNGs from tools/process_drawing.py (put them in static/img/).
 butterflies = ["/assets/img/butterfly-1.svg", "/assets/img/butterfly-2.svg"]
 
-# Top-right links (hidden on phones; also listed in the footer).
+# Top-right links (on phones they sit on a second line under the nav).
 [[links]]
 label = "x"
 href = "https://x.com/portc10"
