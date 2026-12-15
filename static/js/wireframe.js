@@ -44,8 +44,9 @@
   const SCAN_DEPTH = 0.3;  // how much of the lines each one takes out
   const FLICKER = 0.07;    // how much the brightness wavers
 
-  // ---------- forms: { points, edges, pose(seconds)?, tilt, sway, turn, zoom?, skin?, across?, adrift? } ----------
+  // ---------- forms: { points, edges, pose(seconds)?, tilt, sway, turn, pace?, zoom?, skin?, across?, adrift? } ----------
   // tilt: how far down on it we look, in radians; sway: how far that rocks either way; turn: the angle it starts at;
+  // pace: how fast it turns, as a share of the usual 7 seconds a turn;
   // zoom: how much bigger than its coordinates to draw it; skin: triangles to fill from the picture, each
   // [three point ids, where those three corners are in the picture as x0, y0, x1, y1, x2, y2, which sheet it is part of];
   // across: for each point, how far over towards the painted side it is; adrift: the way cells float off as they go.
@@ -158,7 +159,7 @@
     };
     pose(0);
     points.forEach((p, id) => { if (across[id] === undefined) across[id] = PAINTED * p.x; });   // the body and antennae
-    return { points, edges, pose, skin, across, adrift: [-PAINTED * 0.8, -0.55], tilt: 0.85, sway: 0.2, turn: 0.6 };
+    return { points, edges, pose, skin, across, adrift: [-PAINTED * 0.8, -0.55], tilt: 0.85, sway: 0.2, turn: 0.6, pace: 0.25 };
   }
 
   // A tower crane with something caught on its hook.
@@ -256,6 +257,7 @@
       this.across = form.across;
       this.pose = form.pose;
       this.zoom = form.zoom || 1;
+      this.pace = form.pace || 1;
       this.tilt = form.tilt;
       this.sway = form.sway;
       this.angleX = form.tilt;
@@ -295,8 +297,8 @@
 
     // `frames`: how many sixtieths of a second have passed, so it turns at the authored rate on any display
     advance(frames) {
-      this.angleY += SPIN_Y * SPEED * frames;
-      this.rock += SPIN_X * SPEED * frames;
+      this.angleY += SPIN_Y * SPEED * this.pace * frames;
+      this.rock += SPIN_X * SPEED * this.pace * frames;
       this.angleX = this.tilt + this.sway * Math.sin(this.rock);
       this.seconds += frames / 60;
       if (this.pose) this.pose(this.seconds);
