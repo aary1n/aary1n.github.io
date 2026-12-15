@@ -1,4 +1,4 @@
-/* aaryans.page. Deep navy that is a little lighter towards the top of the window and darker at its corners, hairlines,
+/* aaryans.page. Deep navy that is a little lighter towards the top of the window and darker at its corners,
    one hologram (static/js/wireframe.js) and its orange as the only other colour; light mode is the same on off-white,
    cooling towards the corners, with the navy as its ink. Colours live in :root; light mode only overrides them. */
 
@@ -23,7 +23,7 @@
   --dim: #a6b6c5;
   --faint: #93a5b6;
   --accent: #ee8636;          /* the one colour: the hologram's orange, also on hover, the page you're on, focus */
-  --line: 255 255 255;        /* hairlines and marks, as "r g b": used at .1 for rules, .2 for selections */
+  --line: 255 255 255;        /* the few thin lines inside text (link underlines, quotes), as "r g b" */
   --code-bg: #12283a;
   --photo-bg: #12283a;
   --ph: #e6c769;
@@ -92,10 +92,8 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* ---------- header ---------- */
 
-.top { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
   height: 64px; padding: 0 24px; }
-.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
-  background: linear-gradient(to right, transparent, rgb(var(--line) / .1), transparent); }
 .name { justify-self: start; display: flex; align-items: center; gap: 8px; color: var(--strong); text-decoration: none;
   font-size: 18px; }
 .nav { display: flex; gap: 28px; font-size: 17px; }
@@ -124,20 +122,11 @@ img { display: block; max-width: 100%; height: auto; }
   .nav { gap: 11px; font-size: 15px; }
 }
 
-/* ---------- main column: a frame of two hairlines that fade out down the page, a small square at each top corner ---------- */
+/* ---------- main column ---------- */
 
-.page { position: relative; flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 44px 24px 72px;
-  background:
-    linear-gradient(rgb(var(--line) / .1), rgb(var(--line) / .05) 50%, transparent) left / 1px 100% no-repeat,
-    linear-gradient(rgb(var(--line) / .1), rgb(var(--line) / .05) 50%, transparent) right / 1px 100% no-repeat; }
-.page::before, .page::after { content: ""; position: absolute; top: -3px; width: 5px; height: 5px; background: var(--accent); }
-.page::before { left: -2px; }
-.page::after { right: -2px; }
+.page { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 44px 24px 72px; }
 .page--wide { max-width: 920px; }
-@media (max-width: 800px) {
-  .page { background: none; padding: 32px 20px 56px; }
-  .page::before, .page::after { display: none; }
-}
+@media (max-width: 800px) { .page { padding: 32px 20px 56px; } }
 
 .prose p, .prose ul, .prose ol, .prose blockquote, .prose pre { margin: 0 0 1.05em; }
 .prose ul, .prose ol { padding-left: 1.2em; }
@@ -163,11 +152,9 @@ figcaption { margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--fa
 
 /* ---------- about ---------- */
 
-/* the butterfly comes first, across the whole frame, with a hairline under it */
-.hero { position: relative; margin: -44px -24px 44px; padding: 8px 0; }
-.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
-  background: linear-gradient(to right, transparent, rgb(var(--line) / .1), transparent); }
-@media (max-width: 800px) { .hero { margin: -32px -20px 32px; } }
+/* the butterfly comes first, across the whole column */
+.hero { margin: -44px -24px 28px; padding: 8px 0; }
+@media (max-width: 800px) { .hero { margin: -32px -20px 20px; } }
 
 /* text first; the photo sits beside it on wide screens and after it on phones */
 .about--photo { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 44px; }
