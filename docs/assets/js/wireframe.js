@@ -88,10 +88,10 @@
     // along the body]. `outer` is the run of tips along the outside edge, which is scalloped between them.
     // `art` is where the same points fall on the drawn wing in wing.webp, in its pixels: front of the root, each tip,
     // back of the root. They sit just outside the drawn edge, so its own ragged margin is what shows.
-    const FORE = { root: [-24, -8], lift: 1, lag: 0, outer: [3, 8], tips: [
+    const FORE = { root: [-24, -8], outer: [3, 8], tips: [
       [30, -52], [62, -80], [96, -102], [124, -112], [136, -96], [137, -72], [131, -48], [118, -26], [98, -10], [64, -5], [30, -5]],
       art: [[262, 15], [191, 38], [120, 73], [63, 112], [22, 155], [0, 197], [28, 233], [95, 236], [145, 234], [195, 225], [213, 155], [240, 90], [278, 37]] };
-    const HIND = { root: [-6, 14], lift: 0.85, lag: 0.45, outer: [2, 9], tips: [
+    const HIND = { root: [-6, 14], outer: [2, 9], tips: [
       [34, -8], [70, -6], [100, 4], [114, 24], [112, 48], [100, 70], [80, 86], [56, 92], [34, 84], [16, 62], [6, 36]],
       art: [[283, 38], [258, 67], [233, 107], [210, 165], [193, 225], [212, 253], [250, 267], [298, 273], [345, 265], [392, 240], [432, 203], [408, 127], [330, 73]] };
     const PAINTED = 1;     // which side stays painted: 1 is the butterfly's own left, as in the drawing; -1 its right
@@ -122,7 +122,7 @@
             edges.push([edge[i], edge[j]]);
           }
         }
-        wings.push({ side, shape, local });
+        wings.push({ side, local });
 
         // the paint: a fan from the middle of the root out to the first ring, then each band between rings, every
         // triangle paired with the same triangle on the drawn wing. All four wings have it (the right ones get the
@@ -146,9 +146,9 @@
     }
 
     const pose = (seconds) => {
-      for (const { side, shape, local } of wings) {
-        const a = REST + FLAP * shape.lift * Math.sin((seconds / BEAT) * Math.PI * 2 - shape.lag);
-        const c = Math.cos(a), s = Math.sin(a);
+      // one angle for all four wings, so the front and back wing of a side move as one piece
+      const a = REST + FLAP * Math.sin((seconds / BEAT) * Math.PI * 2), c = Math.cos(a), s = Math.sin(a);
+      for (const { side, local } of wings) {
         for (const p of local) {
           const q = points[p.id];
           q.x = side * (HINGE + p.u * c - p.w * s);
