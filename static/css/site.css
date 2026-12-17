@@ -66,6 +66,10 @@ html { background: var(--bg); color-scheme: dark; -webkit-text-size-adjust: 100%
 /* no scroll bar down the side; the page still scrolls */
 html { scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
+/* Dark Reader's filter modes turn the whole page inside out and ignore the darkreader-lock tag in <head>. The site has
+   its own dark mode, so these outrank it. */
+html:root { filter: none !important; background: var(--bg) !important; }
+html:root img { filter: none !important; }
 body { display: flex; flex-direction: column; min-height: 100vh; margin: 0; color: var(--text);
   font: 400 18px/1.6 var(--serif); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 /* a very faint pool of light behind the butterfly, so it sits in the page; it scrolls away with it */
@@ -265,5 +269,5 @@ figcaption { margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--fa
   transform: rotate(-12deg); pointer-events: none; }
 .flowers a:hover .perch { opacity: 1; }
 /* in the dark, photos sit back a little until they're pointed at; a photo's own page shows it as it is */
-:root:not([data-theme="light"]) :is(.flowers img:not(.perch), .about-photo img) { filter: brightness(.86) contrast(1.04); transition: filter .25s; }
-:root:not([data-theme="light"]) :is(.flowers a:hover img:not(.perch), .about-photo a:hover img) { filter: none; opacity: 1; }
+:root:not([data-theme="light"]) :is(.flowers img:not(.perch), .about-photo img) { filter: brightness(.86) contrast(1.04) !important; transition: filter .25s; }
+:root:not([data-theme="light"]) :is(.flowers a:hover img:not(.perch), .about-photo a:hover img) { filter: none !important; opacity: 1; }

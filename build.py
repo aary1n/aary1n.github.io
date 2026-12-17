@@ -23,14 +23,13 @@ from pathlib import Path
 
 import markdown
 
-import cards
 
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
 STATIC = ROOT / "static"
 PHOTOS_JSON = ROOT / "data" / "photos.json"
 OUT = ROOT / "docs"
-GENERATED = ["index.html", "404.html", "blog", "flowers", "assets", "og"]  # wiped and rebuilt every time
+GENERATED = ["index.html", "404.html", "blog", "flowers", "assets"]  # wiped and rebuilt every time
 
 # Runs before first paint so light mode doesn't flash dark: saved choice, else the system setting.
 # ("paper" and "night" are what the choice was saved as before the redesign.)
@@ -38,6 +37,9 @@ THEME_INIT = ('(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}'
               't=t=="paper"?"light":t=="night"?"dark":t;'
               't=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");'
               'document.documentElement.dataset.theme=t})()')
+# the picture beside a shared link, made by tools/make_card.py
+CARD_ALT = "a black and white butterfly, half drawing and half wireframe, breaking into pieces"
+
 # the light/dark button shows the mode it switches to; each device draws these its own way, and the CSS greys them.
 # An emoji ignores the text colour, so the filter is what fills its shape with the highlight colour on hover.
 THEME_ICON = ('<svg width="0" height="0" aria-hidden="true"><filter id="fill" color-interpolation-filters="sRGB">'
@@ -117,7 +119,6 @@ def load():
             "title": meta.get("title") or f.stem,
             "date": as_date(meta.get("date")),
             "category": cats.get(cat, {"key": cat or "other", "label": cat or "other", "colour": "#33322b"}),
-            "photo": meta.get("photo"),
             "description": meta.get("description"),
             "html": render(body),
         })
@@ -148,6 +149,7 @@ class Builder:
         self.photo_by_id = {p["id"]: p for p in photos}
         self.css_v = hashlib.md5((STATIC / "css" / "site.css").read_bytes()).hexdigest()[:8]
         self.js_v = hashlib.md5((STATIC / "js" / "site.js").read_bytes()).hexdigest()[:8]
+        self.card = "/assets/img/card.jpg?v=" + hashlib.md5((STATIC / "img" / "card.jpg").read_bytes()).hexdigest()[:8]
         self.icon_v = hashlib.md5((STATIC / "img" / "favicon.svg").read_bytes()).hexdigest()[:8]
 
     def butterfly(self, size, cls=""):
@@ -172,17 +174,6 @@ class Builder:
         lazy = "" if eager else ' loading="lazy"'
         return (f'<img src="/img/photos/{size}/{p["id"]}.webp" width="{w}" height="{h}" '
                 f'alt="{esc(self.alt(p) if alt is None else alt)}" decoding="async"{lazy}>')
-
-    def nearest_photo(self, post):
-        """The post's chosen photo, else the one taken closest to its date."""
-        if post["photo"] in self.photo_by_id:
-            return self.photo_by_id[post["photo"]]
-        dated = [p for p in self.photos if p["date"]]
-        if not dated:
-            return self.photos[0] if self.photos else None
-        if not post["date"]:
-            return dated[0]
-        return min(dated, key=lambda p: (abs((p["date"] - post["date"]).days), p["id"]))
 
     def page(self, *, title, body, section, path, description=None, wide=False, card=None, card_alt=None, article=False):
         """path: this page's URL path. card: URL path of its preview image."""
@@ -247,7 +238,7 @@ class Builder:
                   f'<figcaption>{self.caption(p)}</figcaption></figure>') if p else ""
         # the first thing on the page: the butterfly, the drawing on one side, breaking up into an ink outline
         hero = f'<div class="hero">{drawn("butterfly", "img/wing.webp")}</div>'
-        return self.page(title=None, section="about", wide=bool(p), path="/", card="/og/about.jpg",
+        return self.page(title=None, section="about", wide=bool(p), path="/", card=self.card, card_alt=CARD_ALT,
                          body=f'{hero}<div class="about{" about--photo" if p else ""}"><div class="prose">{render(body)}</div>{figure}</div>')
 
     def blog(self):
@@ -268,7 +259,7 @@ class Builder:
   <ul class="legend" aria-label="Legend: click to filter">{legend}</ul>
   <ul class="posts">{rows or '<li class="dim">nothing yet.</li>'}</ul>
 </div>"""
-        return self.page(title="blog", section="blog", body=body, wide=True, path="/blog/", card="/og/blog.jpg")
+        return self.page(title="blog", section="blog", body=body, wide=True, path="/blog/", card=self.card, card_alt=CARD_ALT)
 
     def post(self, p):
         c = p["category"]
@@ -281,7 +272,7 @@ class Builder:
 </article>
 <p class="back"><a href="/blog/">&larr; all writing</a></p>"""
         return self.page(title=plain(p["title"]), section="blog", body=body, description=p["description"] or summary(p["html"]),
-                         path=f"/blog/{p['slug']}/", card=f"/og/{p['slug']}.jpg", article=True)
+                         path=f"/blog/{p['slug']}/", card=self.card, card_alt=CARD_ALT, article=True)
 
     def flowers(self):
         cells = []
@@ -291,7 +282,7 @@ class Builder:
         intro = f'<div class="prose intro">{self.flowers_intro}</div>' if self.flowers_intro else ""
         grid = f'<div class="flowers">{"".join(cells)}</div>' if cells else '<p class="dim">no photos yet.</p>'
         return self.page(title="flowers", section="flowers", body=intro + grid, wide=True,
-                         path="/flowers/", card="/og/flowers.jpg")
+                         path="/flowers/", card=self.card, card_alt=CARD_ALT)
 
     def specimen(self, i):
         p = self.photos[i]
@@ -305,35 +296,17 @@ class Builder:
   <figcaption>No. {esc(p['id'])} &middot; {self.caption(p)}</figcaption>
 </figure>
 <nav class="pager" aria-label="Photos">{pager}</nav>"""
-        # a photo page shares the photo itself rather than a drawn card
+        # a photo page shares the photo itself rather than the butterfly
         return self.page(title=p.get("flower") or f"flower {p['id']}", section="flowers", body=body, description=self.alt(p),
                          path=f"/flowers/{p['id']}/", card=f"/img/photos/med/{p['id']}.webp", card_alt=self.alt(p))
 
     def under_construction(self, section):
         body = f'<div class="building">{drawn("crane", "img/crane.webp")}<div class="prose">{self.building_html}</div></div>'
-        return self.page(title=section, section=section, body=body, path=f"/{section}/", card=f"/og/{section}.jpg")
+        return self.page(title=section, section=section, body=body, path=f"/{section}/", card=self.card, card_alt=CARD_ALT)
 
     def not_found(self):
         body = '<div class="prose"><p>nothing is filed at this address.</p><p><a href="/">back to the start</a></p></div>'
         return self.page(title="not found", section=None, body=body, path="/404.html")
-
-    def cards(self):
-        """Draw the preview images referenced by page(card=...)."""
-        og = OUT / "og"
-        med = lambda p: OUT / "img" / "photos" / "med" / f"{p['id']}.webp" if p else None
-        about_photo = self.photo_by_id.get(self.about[0].get("photo", ""))
-        newest = self.photos[0] if self.photos else None
-        n_posts, n_photos = len(self.posts), len(self.photos)
-        cards.card(og / "about.jpg", title=self.site["name"], footer="about · blog · flowers", photo=med(about_photo or newest))
-        soon = "under construction"
-        cards.card(og / "blog.jpg", title="blog", photo=med(newest),
-                   footer=soon if "blog" in self.closed else f"{n_posts} post{'s' * (n_posts != 1)}")
-        cards.card(og / "flowers.jpg", title="flowers", photo=med(newest),
-                   footer=soon if "flowers" in self.closed else f"{n_photos} photograph{'s' * (n_photos != 1)}")
-        for p in [] if "blog" in self.closed else self.posts:
-            footer = f"{p['category']['label']} · {long_date(p['date'])}"
-            cards.card(og / f"{p['slug']}.jpg", title=plain(p["title"]), footer=footer,
-                       photo=med(self.nearest_photo(p)), swatch=p["category"]["colour"])
 
 
 # ---------- build ----------
@@ -370,7 +343,6 @@ def build():
         write(OUT / "flowers" / "index.html", b.flowers())
         for i, p in enumerate(b.photos):
             write(OUT / "flowers" / p["id"] / "index.html", b.specimen(i))
-    b.cards()
 
     missing = [p["id"] for p in b.photos if not (OUT / "img" / "photos" / "thumb" / f"{p['id']}.webp").exists()]
     if missing:

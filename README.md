@@ -31,7 +31,6 @@ title = "Something I noticed"
 date = 2026-11-02
 category = "essay"      # one of the keys in site.toml
 draft = true            # optional: leaves it out of the build
-photo = "0042"          # optional: flower on the share card (default: the one photographed closest to the post's date)
 description = "..."     # optional: blurb under shared links (default: the first paragraph)
 +++
 
@@ -40,8 +39,9 @@ First paragraph...
 
 The URL is the filename without the date: `/blog/slug/`.
 
-Every build also draws a share card for each post and page into `docs/og/` (see `cards.py`):
-the image X, LinkedIn or iMessage shows when someone shares the link.
+When someone shares a link, X, LinkedIn or iMessage shows the butterfly (`static/img/card.jpg`), or the photo itself for a
+photo's page. After changing the butterfly or the colours, run `python build.py`, `python tools/make_card.py`, then
+`python build.py` again.
 Anything written `[PLACEHOLDER ...]` shows up underlined in ochre until you replace it.
 
 Setting `building = ["blog"]` in `content/site.toml` swaps a section for the "you're early!" page.
@@ -59,7 +59,6 @@ Setting `building = ["blog"]` in `content/site.toml` swaps a section for the "yo
 
 ```
 build.py              content + data -> docs/
-cards.py              share-card images, used by build.py
 content/              site.toml, about.md, flowers.md, posts/*.md
 data/photos.json      one entry per photo
 static/               css, js, fonts, butterfly drawings -> docs/assets/
