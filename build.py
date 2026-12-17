@@ -38,8 +38,11 @@ THEME_INIT = ('(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}'
               't=t=="paper"?"light":t=="night"?"dark":t;'
               't=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");'
               'document.documentElement.dataset.theme=t})()')
-# the light/dark button shows the mode it switches to; each device draws these its own way, and the CSS greys them
-THEME_ICON = '<span class="sun" aria-hidden="true">\u2600\ufe0f</span><span class="moon" aria-hidden="true">\U0001f319</span>'
+# the light/dark button shows the mode it switches to; each device draws these its own way, and the CSS greys them.
+# An emoji ignores the text colour, so the filter is what fills its shape with the highlight colour on hover.
+THEME_ICON = ('<svg width="0" height="0" aria-hidden="true"><filter id="fill" color-interpolation-filters="sRGB">'
+              '<feFlood/><feComposite in2="SourceAlpha" operator="in"/></filter></svg>'
+              '<span class="sun" aria-hidden="true">\u2600\ufe0f</span><span class="moon" aria-hidden="true">\U0001f319</span>')
 
 esc = html.escape
 PLACEHOLDER = re.compile(r"\[(?:PLACEHOLDER|TK)\b[^\]]*\]")

@@ -118,7 +118,9 @@ img { display: block; max-width: 100%; height: auto; }
   font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .theme span { position: relative; top: -.1em; filter: grayscale(1) brightness(.72); }   /* dimmed to sit with the links: a solid shape looks stronger than thin letters */
 [data-theme="light"] .theme span { filter: grayscale(1) brightness(.7); }
-.theme:hover span { opacity: .7; }
+.theme svg { position: absolute; }
+.theme feFlood { flood-color: var(--accent); }
+@media (hover: hover) { .theme:hover span, [data-theme="light"] .theme:hover span { filter: url(#fill); } }   /* not on phones, where it would stay red after a tap */
 [data-theme="light"] .theme .sun, :root:not([data-theme="light"]) .theme .moon { display: none; }
 .theme[hidden] { display: none; }
 /* phones: there isn't room for the links beside the nav, so they drop to a line of their own under it */
