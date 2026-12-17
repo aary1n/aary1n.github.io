@@ -447,6 +447,8 @@
     uniform float uLift;     // how light the drawing's blackest black is, so it doesn't sink into a dark page
     uniform float uAmbient;
     uniform float uTone;     // below 1 brings up the picture's darker greys
+    uniform vec3 uTint;      // the colour of its whites
+    uniform vec2 uLoose;     // how bright loose pieces are, and how hard their brightest parts are held back
     in vec3 vAt; in vec3 vUp; in vec3 vLit; in vec2 vArt; in float vWorn; in float vAloft;
     layout(location = 0) out vec4 oColour;
     layout(location = 1) out vec4 oBlur;
@@ -457,7 +459,7 @@
         if (art.a < .08 || left(vArt, vWorn) < .5) discard;
         art.rgb /= art.a;
       }
-      vec3 paint = mix(vec3(uLift), vec3(1.), pow(dot(art.rgb, vec3(.3, .59, .11)), uTone)) * vec3(.95, .935, .905);
+      vec3 paint = mix(vec3(uLift), vec3(1.), pow(dot(art.rgb, vec3(.3, .59, .11)), uTone)) * uTint;
 
       vec3 V = normalize(vec3(0., 0., -${FOV}.) - vAt), L = normalize(uLight), N = normalize(vUp);
       if (dot(N, V) < 0.) N = -N;
@@ -474,7 +476,7 @@
       float a2 = .16, d = nh * nh * (a2 - 1.) + 1.;      // a fairly rough varnish
       float k = .3, shine = a2 / (3.1416 * d * d) * (.05 + .95 * pow(1. - vh, 5.)) / (4. * (nl * (1. - k) + k) * (nv * (1. - k) + k));
       vec3 c = paint * (uAmbient * (.85 - .15 * N.y) + (1.12 - uAmbient * .55) * nl * shade) + shine * nl * shade * (1. - .35 * vAloft);
-      c = mix(c, c * 1.1 / (1. + .8 * c), vAloft);   // loose and stray pieces are held back, so the wing stays the brightest thing
+      c = mix(c, c * uLoose.x / (1. + uLoose.y * c), vAloft);   // loose and stray pieces are held back, so the wing stays the brightest thing
       oColour = vec4(min(c, 1.) * art.a, art.a);
       oBlur = vec4(blurAt(vAt.z) * art.a, 0., 0., art.a);
     }`;
@@ -654,7 +656,7 @@
   let look = null;
   function readLook() {
     const style = getComputedStyle(box), read = (name) => style.getPropertyValue(name).split(",").map(Number);
-    look = { ink: read("--wire-ink").map((v) => v / 255), lift: read("--paint-lift")[0], ambient: read("--paint-ambient")[0], tone: read("--paint-tone")[0] };
+    look = { ink: read("--wire-ink").map((v) => v / 255), lift: read("--paint-lift")[0], ambient: read("--paint-ambient")[0], tone: read("--paint-tone")[0], tint: read("--paint-tint"), loose: read("--paint-loose") };
   }
 
   function draw() {
@@ -703,6 +705,8 @@
     gl.uniform1f(kit.plate.at("uLift"), look.lift);
     gl.uniform1f(kit.plate.at("uAmbient"), look.ambient);
     gl.uniform1f(kit.plate.at("uTone"), look.tone);
+    gl.uniform3fv(kit.plate.at("uTint"), look.tint);
+    gl.uniform2fv(kit.plate.at("uLoose"), look.loose);
     gl.drawArrays(gl.TRIANGLES, 0, count);
     gl.depthMask(false);
     common(kit.line);

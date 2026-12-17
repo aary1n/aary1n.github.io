@@ -214,7 +214,7 @@ class Builder:
 <title>{esc(full_title)}</title>
 <meta name="description" content="{desc}">
 {social}
-<meta name="theme-color" content="#121212">
+<meta name="theme-color" content="#161412">
 <meta name="color-scheme" content="dark light">
 <meta name="darkreader-lock">
 <script>{THEME_INIT}</script>
