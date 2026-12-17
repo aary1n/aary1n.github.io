@@ -114,10 +114,10 @@ img { display: block; max-width: 100%; height: auto; }
   color: var(--faint); cursor: pointer; }
 /* it shows the mode it switches to: the sun in the dark, the moon in the light. They are the device's own emoji, in
    grey. Both take the same room, so the links beside it stay put. */
-.theme { width: 32px; height: 32px; padding: 0; line-height: 1; font-size: 19px;
+.theme { width: 32px; height: 32px; padding: 0; line-height: 1; font-size: 15px;
   font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
-.theme span { filter: grayscale(1); }
-[data-theme="light"] .theme span { filter: grayscale(1) brightness(.6); }   /* yellow goes pale grey: darker, to show on paper */
+.theme span { position: relative; top: -.1em; filter: grayscale(1) brightness(.72); }   /* dimmed to sit with the links: a solid shape looks stronger than thin letters */
+[data-theme="light"] .theme span { filter: grayscale(1) brightness(.7); }
 .theme:hover span { opacity: .7; }
 [data-theme="light"] .theme .sun, :root:not([data-theme="light"]) .theme .moon { display: none; }
 .theme[hidden] { display: none; }
