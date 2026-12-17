@@ -3,7 +3,7 @@
     python tools/make_wing_texture.py
 
 Reads the drawing in the project root (monochrome-butterfly-*.png, which stays out of the repo) and writes
-static/img/wing.webp. static/js/wireframe.js says where each wing's outline sits in that picture (`art`, in its pixels),
+static/img/wing.webp. static/js/fragments.js says where each wing's outline sits in that picture (`art`, in its pixels),
 so if CROP changes, those points move with it.
 """
 from pathlib import Path

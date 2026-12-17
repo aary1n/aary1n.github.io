@@ -9,7 +9,7 @@
       const label = light ? "switch to dark mode" : "switch to light mode";
       toggle.setAttribute("aria-label", label);
       toggle.title = label;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", light ? "#eef0f0" : "#0a1823");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", light ? "#f2efe9" : "#121212");
     };
     toggle.hidden = false;
     sync();

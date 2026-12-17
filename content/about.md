@@ -8,9 +8,9 @@ i'm a third year materials student and researcher at imperial.
 
 my research presently focuses on the mechanistic interpretability of science models.
 
-i contract w/ anthropic.
+i contract part-time w/ anthropic.
 
-before this, in a UROP in collaboration with meta fairchem, i investigated the application of [UMA](https://arxiv.org/abs/2506.23971) in nuclear contexts. another sort of ai safety lol.
+before this, in a UROP in collaboration with meta fairchem, i investigated the application of [UMA](https://arxiv.org/abs/2506.23971) in nuclear contexts.
 
 i'm also a big fan of solid-state and quantum physics. i'm working with prof. mark oxborrow on trying to keep [room temperature masers](https://www.nature.com/articles/nature11339) cool.
 

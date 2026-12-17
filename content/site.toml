@@ -10,8 +10,6 @@ description = "i'm a third year materials student and researcher at imperial."
 # something. Any of "blog", "flowers"; [] opens everything. The words on that page are in content/building.md.
 building = ["blog"]
 
-# Drawings used for butterflies. Swap in scanned PNGs from tools/process_drawing.py (put them in static/img/).
-butterflies = ["/assets/img/butterfly-1.svg", "/assets/img/butterfly-2.svg"]
 
 # Top-right links (on phones they sit on a second line under the nav).
 [[links]]

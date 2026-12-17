@@ -10,10 +10,10 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 W, H = 1200, 630
 MARGIN = 80
 PHOTO = 470
-BG = (10, 24, 35)
-TEXT = (246, 249, 252)
-DIM = (159, 176, 192)
-RULE = (34, 56, 74)
+BG = (18, 18, 18)
+TEXT = (245, 242, 235)
+DIM = (179, 174, 164)
+RULE = (56, 54, 50)
 
 FONTS = Path(__file__).resolve().parent / "static" / "fonts"
 SERIF = FONTS / "STIXGeneral-Regular.woff"

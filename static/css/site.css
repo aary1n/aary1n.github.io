@@ -1,6 +1,5 @@
-/* aaryans.page. Deep navy that is a little lighter towards the top of the window and darker at its corners,
-   one hologram (static/js/wireframe.js) and its orange as the only other colour; light mode is the same on off-white,
-   cooling towards the corners, with the navy as its ink. Colours live in :root; light mode only overrides them. */
+/* aaryans.page. Matte charcoal, or warm paper in light mode, with ink and bone and one small burgundy for where you are
+   and what you point at. Colours live in :root; light mode only overrides them. */
 
 /* STIXGeneral: a Mac has it already (local); everyone else is sent the official files, whole, as the licence asks. */
 @font-face { font-family: "STIXGeneral"; font-style: normal; font-weight: 400; font-display: swap;
@@ -15,51 +14,46 @@
   src: url(../fonts/jetbrains-mono-latin.woff2) format("woff2"); }
 
 :root {
-  --bg: #050b10;              /* the corners of the window */
-  --bg-mid: #0a1823;          /* the navy most of it is */
-  --bg-glow: #0e2132;         /* the lightest part, behind the top of the page: the wallpaper's own lightest navy */
-  --text: #dce4ec;
-  --strong: #f6f9fc;
-  --dim: #a6b6c5;
-  --faint: #93a5b6;
-  --accent: #ee8636;          /* the one colour: the hologram's orange, also on hover, the page you're on, focus */
-  --line: 255 255 255;        /* the few thin lines inside text (link underlines, quotes), as "r g b" */
-  --code-bg: #12283a;
-  --photo-bg: #12283a;
+  --bg: #121212;              /* matte charcoal */
+  --text: #dedad2;
+  --strong: #f5f2eb;
+  --dim: #b3aea4;
+  --faint: #9c978d;
+  --accent: #cf1f4d;          /* the one colour: hover, the page you're on, selected text. Light mode's burgundy, brightened to show on charcoal */
+  --line: 255 250 240;        /* the few thin lines inside text (link underlines, quotes), as "r g b" */
+  --glow: 25 24 23;           /* the pool of light behind the butterfly, as "r g b" */
+  --grain: .055;
+  --code-bg: #201f1d;
+  --photo-bg: #201f1d;
   --ph: #e6c769;
   --ph-line: #8a7430;
   --chip-hover: brightness(1.25);
-  --bfly-ink: #e6edf3;
-  --wire-near: 244, 162, 62;  /* the hologram's lines where they are nearest, as "r, g, b": amber */
-  --wire-ink: 228, 112, 50;   /* in the middle: orange */
-  --wire-far: 186, 48, 46;    /* furthest away: crimson */
-  --wire-glow: drop-shadow(0 0 3px rgb(238 124 50 / .75)) drop-shadow(0 0 14px rgb(200 62 42 / .5));   /* orange, then crimson further out */
-  --wire-opacity: 1;
-  --paint-opacity: .9;         /* the painted part of the butterfly, under the lines */
+  --wire-ink: 205, 200, 188;  /* the line drawing under the butterfly, and the crane, as "r, g, b": bone */
+  --paint-lift: .13;          /* how light the drawing's blackest ink is, so it doesn't sink into the page */
+  --paint-ambient: .42;       /* how much light there is besides the lamp */
+  --paint-tone: 1;            /* below 1 brings up the picture's darker greys */
   --serif: "STIXGeneral", "STIX Two Text", "Times New Roman", Times, serif;   /* everything but code */
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
 :root[data-theme="light"] {
-  --bg: #d6dee5;
-  --bg-mid: #eef0f0;
-  --bg-glow: #fbfaf7;
-  --text: #22303d;
-  --strong: #0c1e2c;
-  --dim: #4b5b69;
-  --faint: #505f6c;
-  --accent: #b3431c;
-  --line: 12 30 44;
-  --wire-near: 214, 108, 30;
-  --wire-ink: 190, 66, 28;
-  --wire-far: 128, 26, 44;
-  --wire-glow: drop-shadow(0 0 5px rgb(238 124 50 / .4));
-  --code-bg: #e3e7ea;
-  --photo-bg: #e3e7ea;
+  --bg: #f2efe9;              /* warm paper */
+  --text: #2e2b27;
+  --strong: #141210;
+  --dim: #58534b;
+  --faint: #655f56;
+  --accent: #87012a;
+  --line: 30 24 16;
+  --wire-ink: 38, 35, 31;
+  --paint-lift: .035;
+  --paint-ambient: .45;
+  --glow: 250 248 244;
+  --grain: .06;
+  --code-bg: #e6e2d9;
+  --photo-bg: #e6e2d9;
   --ph: #7d5300;
   --ph-line: #b8913a;
   --chip-hover: brightness(.95);
-  --bfly-ink: #0c1e2c;
   color-scheme: light;
 }
 
@@ -67,17 +61,24 @@
 html { background: var(--bg); color-scheme: dark; -webkit-text-size-adjust: 100%; }
 body { display: flex; flex-direction: column; min-height: 100vh; margin: 0; color: var(--text);
   font: 400 18px/1.6 var(--serif); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-/* the vignette: pinned to the window, behind everything, so it stays put while the page scrolls */
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(95% 80% at 50% 24%, var(--bg-glow) 0%, var(--bg-mid) 46%, var(--bg) 100%); }
-/* a breath of grain over it: a slow dark gradient shows as stepped bands on most screens without some */
-body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .05;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-::selection { background: color-mix(in srgb, var(--accent) 34%, transparent); }
+/* a very faint pool of light behind the butterfly, so it sits in the page; it scrolls away with it */
+body::before { content: ""; position: absolute; inset: 0 0 auto; height: 820px; z-index: -1; pointer-events: none;
+  background: radial-gradient(58% 60% at 48% 34%, rgb(var(--glow)) 0%, rgb(var(--glow) / 0) 100%); }
+/* on the "you're early!" page it comes from the crane's body instead: --from is how far down the page that is (the top of
+   the drawing, then 77% of its height; both follow .building .wire) */
+body:has(.building) { position: relative; --from: calc(72px + .77 * min(610px, 120vw)); }
+body:has(.building)::before { height: auto; bottom: 0;
+  background: radial-gradient(min(560px, 95vw) min(470px, 85vw) at calc(50% + 12px) var(--from), rgb(var(--glow)) 0%, rgb(var(--glow) / 0) 100%); }
+:root:not([data-theme="light"]) body:has(.building) { --glow: 31 29 27; }   /* a touch stronger, so you can tell where it comes from */
+@media (max-width: 640px) { body:has(.building) { --from: calc(104px + .77 * 120vw); } }
+/* paper grain: pinned to the window, behind everything, so it stays put while the page scrolls */
+body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 2.6 -.8'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+::selection { background: var(--accent); color: #f5f2eb; }
 
 a { color: inherit; text-decoration: underline 1px rgb(var(--line) / .28); text-underline-offset: 3px; transition: color .15s; }
 a:hover { color: var(--accent); text-decoration-color: currentColor; }
-:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+:focus-visible { outline: 1px solid var(--strong); outline-offset: 3px; }
 img { display: block; max-width: 100%; height: auto; }
 .dim { color: var(--dim); }
 .skip { position: absolute; left: -9999px; }
@@ -98,15 +99,27 @@ img { display: block; max-width: 100%; height: auto; }
   font-size: 18px; }
 .nav { display: flex; gap: 28px; font-size: 17px; }
 .nav a { color: var(--faint); text-decoration: none; }
-.nav a:hover { color: var(--strong); }
 .nav a[aria-current] { color: var(--accent); }
 .right { justify-self: end; display: flex; align-items: center; gap: 20px; }
 .elsewhere { display: flex; gap: 18px; font-size: 16px; }
 .elsewhere a { color: var(--faint); text-decoration: none; }
-.elsewhere a:hover { color: var(--accent); }
+/* pointed at, the header's words turn italic and burgundy. Each link holds room for both its upright and its italic self
+   (data-text, unseen), so its neighbours stay put. */
+.nav a, .elsewhere a { display: inline-grid; justify-items: center; }
+.nav a::before, .nav a::after, .elsewhere a::before, .elsewhere a::after { content: attr(data-text); height: 0; overflow: hidden;
+  visibility: hidden; font-style: normal; }
+.nav a::after, .elsewhere a::after { font-style: italic; }
+.nav a:hover, .elsewhere a:hover, .name:hover { color: var(--accent); font-style: italic; }
 .theme { display: grid; place-items: center; padding: 4px; margin: -4px; background: none; border: 0; border-radius: 50%;
   color: var(--faint); cursor: pointer; }
-.theme:hover { color: var(--accent); }
+/* it shows the mode it switches to: the sun in the dark, the moon in the light. They are the device's own emoji, in
+   grey. Both take the same room, so the links beside it stay put. */
+.theme { width: 32px; height: 32px; padding: 0; line-height: 1; font-size: 19px;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.theme span { filter: grayscale(1); }
+[data-theme="light"] .theme span { filter: grayscale(1) brightness(.6); }   /* yellow goes pale grey: darker, to show on paper */
+.theme:hover span { opacity: .7; }
+[data-theme="light"] .theme .sun, :root:not([data-theme="light"]) .theme .moon { display: none; }
 .theme[hidden] { display: none; }
 /* phones: there isn't room for the links beside the nav, so they drop to a line of their own under it */
 @media (max-width: 640px) {
@@ -143,17 +156,20 @@ img { display: block; max-width: 100%; height: auto; }
 
 figcaption { margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--faint); text-transform: lowercase; }
 
-/* ---------- wireframes (wireframe.js) ---------- */
+/* ---------- the butterfly and the crane (fragments.js) ---------- */
 
-.wire { position: relative; width: min(100%, 600px); aspect-ratio: 4 / 3; margin: 0 auto; }
-.wire canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: var(--wire-opacity);
-  filter: var(--wire-glow); }
-.wire .paint { opacity: var(--paint-opacity); filter: none; }
+/* as wide as the column, so the pieces have room to blow away; they fade out before its edges */
+.wire { position: relative;
+  -webkit-mask: linear-gradient(to right, #000 88%, transparent), linear-gradient(to top, #000 94%, transparent); -webkit-mask-composite: source-in;
+  mask: linear-gradient(to right, #000 88%, transparent), linear-gradient(to top, #000 94%, transparent); mask-composite: intersect; }
+.wire[hidden] { display: none; }
+.wire canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
 /* ---------- about ---------- */
 
 /* the butterfly comes first, across the whole column */
 .hero { margin: -44px -24px 28px; padding: 8px 0; }
+.hero .wire { height: min(450px, 75vw); }
 @media (max-width: 800px) { .hero { margin: -32px -20px 20px; } }
 
 /* text first; the photo sits beside it on wide screens and after it on phones */
@@ -169,7 +185,9 @@ figcaption { margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--fa
 /* ---------- under construction ---------- */
 
 .building { text-align: center; }
-.building .wire { width: min(100%, 360px); aspect-ratio: 1; margin-bottom: 4px; }
+.building .wire { height: min(610px, 120vw); margin: -36px -24px 4px; }
+@media (max-width: 800px) { .building .wire { margin: -24px -20px 4px; } }
+:root:not([data-theme="light"]) .building .wire { --paint-lift: .14; --paint-tone: .72; }   /* the crane is nearly all dark steel */
 .building .prose h2 { margin-top: 0; font-size: 1.35em; font-weight: 400; }
 
 /* ---------- blog ---------- */
@@ -233,9 +251,7 @@ figcaption { margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--fa
 /* beside the name: the painted drawing, the same picture as the favicon */
 .name img { width: 24px; height: 24px; }
 
-/* perched on the first flower. The drawing is only a mask: its shape, filled with --bfly-ink. */
-.bfly { position: absolute; z-index: 2; display: block; width: 38px; aspect-ratio: 5 / 4; pointer-events: none;
-  transform: rotate(var(--rot, 0deg)) scaleX(var(--flip, 1)); }
-.bfly i { display: block; width: 100%; height: 100%; background: var(--bfly-ink);
-  -webkit-mask: var(--bf) center / contain no-repeat; mask: var(--bf) center / contain no-repeat; }
-.bfly--perch { right: 6%; top: -16px; }
+/* perched on the corner of the first flower */
+.flowers .perch { position: absolute; z-index: 2; right: 5%; top: -25px; width: 46px; height: 46px; background: none;
+  transform: rotate(-12deg); pointer-events: none; }
+.flowers a:hover .perch { opacity: 1; }

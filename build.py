@@ -15,7 +15,6 @@ import argparse
 import hashlib
 import html
 import json
-import random
 import re
 import shutil
 import tomllib
@@ -39,9 +38,8 @@ THEME_INIT = ('(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}'
               't=t=="paper"?"light":t=="night"?"dark":t;'
               't=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");'
               'document.documentElement.dataset.theme=t})()')
-THEME_ICON = ('<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">'
-              '<circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/>'
-              '<path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg>')
+# the light/dark button shows the mode it switches to; each device draws these its own way, and the CSS greys them
+THEME_ICON = '<span class="sun" aria-hidden="true">\u2600\ufe0f</span><span class="moon" aria-hidden="true">\U0001f319</span>'
 
 esc = html.escape
 PLACEHOLDER = re.compile(r"\[(?:PLACEHOLDER|TK)\b[^\]]*\]")
@@ -90,11 +88,11 @@ def summary(html_text, limit=200):
     return text[:limit].rsplit(" ", 1)[0].rstrip(".,;:") + "…"
 
 
-def wire(form, paint=None):
-    """A box for one of the turning wireframes in static/js/wireframe.js: "butterfly" or "crane".
-    paint: the address of the picture the form's painted part is cut from (the butterfly's wing.webp)."""
-    picture = f' data-paint="{paint}"' if paint else ""
-    return f'<div class="wire" data-wire="{form}"{picture} aria-hidden="true"><canvas></canvas></div>'
+def drawn(form, picture):
+    """A box static/js/fragments.js draws in, with the script. form: "butterfly" or "crane"; picture: what it is cut from."""
+    v = lambda p: hashlib.md5((STATIC / p).read_bytes()).hexdigest()[:8]
+    return (f'<div class="wire" data-fragments="{form}" data-art="/assets/{picture}?v={v(picture)}" aria-hidden="true"><canvas></canvas></div>'
+            f'<script src="/assets/js/fragments.js?v={v("js/fragments.js")}" defer></script>')
 
 
 # ---------- loading ----------
@@ -147,20 +145,12 @@ class Builder:
         self.photo_by_id = {p["id"]: p for p in photos}
         self.css_v = hashlib.md5((STATIC / "css" / "site.css").read_bytes()).hexdigest()[:8]
         self.js_v = hashlib.md5((STATIC / "js" / "site.js").read_bytes()).hexdigest()[:8]
-        self.wire_v = hashlib.md5((STATIC / "js" / "wireframe.js").read_bytes()).hexdigest()[:8]
         self.icon_v = hashlib.md5((STATIC / "img" / "favicon.svg").read_bytes()).hexdigest()[:8]
-        self.wing_v = hashlib.md5((STATIC / "img" / "wing.webp").read_bytes()).hexdigest()[:8]
 
-    def butterfly(self, key, cls=""):
-        """Drawing, angle and flip are fixed per key, so rebuilds don't shuffle them."""
-        r = random.Random(key)
-        style = (f"--bf:url({r.choice(self.site['butterflies'])});--rot:{r.randint(-25, 25)}deg;"
-                 f"--flip:{r.choice([1, -1])}")
-        return f'<span class="bfly {cls}" style="{style}" aria-hidden="true"><i></i></span>'
-
-    def logo(self):
-        """The painted butterfly beside the name (the same drawing as the favicon)."""
-        return f'<img src="/assets/img/favicon.svg?v={self.icon_v}" width="24" height="24" alt="">'
+    def butterfly(self, size, cls=""):
+        """The painted butterfly: beside the name, and perched on the first flower (the same drawing as the favicon)."""
+        css = f' class="{cls}"' if cls else ""
+        return f'<img{css} src="/assets/img/favicon.svg?v={self.icon_v}" width="{size}" height="{size}" alt="">'
 
     @staticmethod
     def alt(p):
@@ -195,10 +185,10 @@ class Builder:
         """path: this page's URL path. card: URL path of its preview image."""
         s = self.site
         nav = "".join(
-            f'<a href="{href}" aria-current="page">{key}</a>' if key == section
-            else f'<a href="{href}">{key}</a>'
+            f'<a href="{href}" data-text="{key}" aria-current="page">{key}</a>' if key == section
+            else f'<a href="{href}" data-text="{key}">{key}</a>'
             for key, href in [("about", "/"), ("blog", "/blog/"), ("flowers", "/flowers/")])
-        links = "".join(f'<a href="{esc(l["href"])}">{esc(l["label"])}</a>' for l in s.get("links", []))
+        links = "".join(f'<a href="{esc(l["href"])}" data-text="{esc(l["label"])}">{esc(l["label"])}</a>' for l in s.get("links", []))
         full_title = s["title"] if title is None else f"{title} | {s['title']}"
         desc = esc(plain(description or s["description"]))
         base = s["url"].rstrip("/")
@@ -221,19 +211,18 @@ class Builder:
 <title>{esc(full_title)}</title>
 <meta name="description" content="{desc}">
 {social}
-<meta name="theme-color" content="#0a1823">
+<meta name="theme-color" content="#121212">
 <meta name="color-scheme" content="dark light">
 <meta name="darkreader-lock">
 <script>{THEME_INIT}</script>
 <link rel="icon" href="/assets/img/favicon.svg?v={self.icon_v}" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/css/site.css?v={self.css_v}">
 <script src="/assets/js/site.js?v={self.js_v}" defer></script>
-<script src="/assets/js/wireframe.js?v={self.wire_v}" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="name" href="/">{self.logo()}{esc(s['name'])}</a>
+  <a class="name" href="/">{self.butterfly(24)}{esc(s['name'])}</a>
   <nav class="nav" aria-label="Main">{nav}</nav>
   <div class="right">
     <div class="elsewhere">{links}</div>
@@ -253,8 +242,8 @@ class Builder:
         link = "" if "flowers" in self.closed else f' href="/flowers/{p["id"]}/"'
         figure = (f'<figure class="about-photo"><a{link}>{self.img(p, "med", eager=True)}</a>'
                   f'<figcaption>{self.caption(p)}</figcaption></figure>') if p else ""
-        # the first thing on the page: the butterfly, painted from the drawing on one side, dissolving into lines
-        hero = f'<div class="hero">{wire("butterfly", paint=f"/assets/img/wing.webp?v={self.wing_v}")}</div>'
+        # the first thing on the page: the butterfly, the drawing on one side, breaking up into an ink outline
+        hero = f'<div class="hero">{drawn("butterfly", "img/wing.webp")}</div>'
         return self.page(title=None, section="about", wide=bool(p), path="/", card="/og/about.jpg",
                          body=f'{hero}<div class="about{" about--photo" if p else ""}"><div class="prose">{render(body)}</div>{figure}</div>')
 
@@ -294,7 +283,7 @@ class Builder:
     def flowers(self):
         cells = []
         for i, p in enumerate(self.photos):
-            perch = self.butterfly("perch", "bfly--perch") if i == 0 else ""
+            perch = self.butterfly(46, "perch") if i == 0 else ""
             cells.append(f'<a href="/flowers/{p["id"]}/">{self.img(p, "thumb", eager=i < 8)}{perch}</a>')
         intro = f'<div class="prose intro">{self.flowers_intro}</div>' if self.flowers_intro else ""
         grid = f'<div class="flowers">{"".join(cells)}</div>' if cells else '<p class="dim">no photos yet.</p>'
@@ -318,7 +307,7 @@ class Builder:
                          path=f"/flowers/{p['id']}/", card=f"/img/photos/med/{p['id']}.webp", card_alt=self.alt(p))
 
     def under_construction(self, section):
-        body = f'<div class="building">{wire("crane")}<div class="prose">{self.building_html}</div></div>'
+        body = f'<div class="building">{drawn("crane", "img/crane.webp")}<div class="prose">{self.building_html}</div></div>'
         return self.page(title=section, section=section, body=body, path=f"/{section}/", card=f"/og/{section}.jpg")
 
     def not_found(self):

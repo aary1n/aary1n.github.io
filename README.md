@@ -19,8 +19,9 @@ Commit `docs/` along with your changes. GitHub Pages serves `main` → `/docs`.
 | The line above the flower grid | `content/flowers.md` |
 | Photo names and alt text | `data/photos.json` |
 | Look | `static/css/site.css` (dark and light colours at the top) |
-| The hologram butterfly and crane | `static/js/wireframe.js`: shapes, wing flap, speed, and at the top the dissolve (`BAND`, `CENTRE`, `SWEEP`, `GRAIN`, `LIFT`) and the scan lines and flicker. The orange and its glow are `--wire-ink` and `--wire-glow` in the CSS |
-| The painted part of the butterfly | `python tools/make_wing_texture.py` cuts `static/img/wing.webp` from the drawing in the project root; `PAINTED` in `wireframe.js` picks which side stays painted, `--paint-opacity` in the CSS its strength |
+| The butterfly, and the crane on the "you're early!" page | `static/js/fragments.js`: settings for both at the top (the wind, the light, the blur, the grain), then for each how many pieces it is cut into and where it breaks up. Line colour and how the pictures are lit are `--wire-ink`, `--paint-lift` and `--paint-ambient` in the CSS |
+| The pictures they are cut from | `python tools/make_wing_texture.py` and `python tools/make_crane_texture.py` make `static/img/wing.webp` and `crane.webp` from the originals in the project root (gitignored) |
+| The sun and moon on the light/dark button | `THEME_ICON` in `build.py`: emoji, turned grey under `.theme` in the CSS |
 
 A post starts with a settings block, then plain Markdown:
 
@@ -69,8 +70,9 @@ raw/                  your original photos; gitignored, never committed
 
 ## Credits
 
-- The wireframe engine in `static/js/wireframe.js` is adapted from WireframeForms in
-  [ThreeUI](https://github.com/MengTo/threeui) (MIT License, Copyright (c) 2026 Meng To).
+- The butterfly and crane started out from WireframeForms in [ThreeUI](https://github.com/MengTo/threeui) by Meng To;
+  none of its code is left.
+- The crane is cut from [a photograph on Pexels](https://www.pexels.com/photo/15477406/).
 - STIXGeneral (the STIX Fonts, v1.1.1, from [stipub/stixfonts](https://github.com/stipub/stixfonts)) and JetBrains Mono
   (`static/fonts/`; the mono is only for code) are under the SIL Open Font License; their licences sit beside them.
   The STIX files are the official ones, unmodified: the licence reserves the name for unaltered copies, so they
