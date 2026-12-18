@@ -84,8 +84,9 @@
 
   const PLATES = 190;         // pieces each wing is cut into
   const FLECKS = 260;         // crumbs of each wing that blow off with them, from dust up to small shards
-  const CENTRE = 14;          // where the breaking up is: 0 is the body, more is further into the painted side
-  const BAND = 128;           // how wide a stretch is breaking up at once
+  const CENTRE = -40;         // where the breaking up is: 0 is the body, more is further into the painted side
+  const BAND = 110;           // how wide a stretch is breaking up at once
+  const SLANT = 0.83;         // how far the front leans from along the body: at 0.83 it runs straight up the screen
   const RAGGED = 40;          // how unevenly it eats into the wing: 0 is a straight front
   const FAINT = [0.5, 0.22];  // how strong the line drawing is by the body, and out at the wingtips
   const TILT = 0.95;          // how far down on it we look, in radians
@@ -121,6 +122,8 @@
   const cr = Math.cos(RAISED), sr = Math.sin(RAISED);
   const onWing = (side, u, v, w) => seen([side * (HINGE + u * cr - w * sr), -(u * sr + w * cr), v]);
   const offWing = (side, u, v, w) => seen([side * (u * cr - w * sr), -(u * sr + w * cr), v]);   // a direction, not a place
+  // how much of the wing is left at a place on it, before any raggedness. 0: long gone; 1: not going anywhere
+  const kept = (side, u, v) => (side * (HINGE + u) - SLANT * v - CENTRE) / BAND + 0.5;
 
   function butterfly() {
     const plates = [], lines = [];
@@ -178,8 +181,8 @@
 
         for (const m of middles) {
           const others = around(m, middles);
-          const across = side * (HINGE + m[0]) + RAGGED * noise(m[0] / 26 + 5 * side, m[1] / 26) + 9 * (random() * 2 - 1);
-          const left = (across - CENTRE) / BAND + 0.5;   // 0: long gone; 1: not going anywhere; between: coming and going
+          // 0: long gone; 1: not going anywhere; between: coming and going
+          const left = kept(side, ...m) + (RAGGED * noise(m[0] / 26 + 5 * side, m[1] / 26) + 9 * (random() * 2 - 1)) / BAND;
           if (left <= 0) continue;
           const stays = left >= 1 ? 1 : 0.1 + 0.82 * left;
           const round = left >= 1 ? 1 : (FLIGHT * (0.75 + 0.5 * random())) / (1 - stays);
@@ -200,7 +203,7 @@
           const m = [lo[0] + random() * (hi[0] - lo[0]), lo[1] + random() * (hi[1] - lo[1])], f = fan.find((g) => holds(g, ...m));
           if (!f) continue;
           n++;
-          const left = (side * (HINGE + m[0]) + RAGGED * noise(m[0] / 26 + 5 * side, m[1] / 26) - CENTRE) / BAND + 0.5;
+          const left = kept(side, ...m) + RAGGED * noise(m[0] / 26 + 5 * side, m[1] / 26) / BAND;
           if (left <= 0 || left >= 0.95) continue;
           const poly = crumb(m, 1);
           add([{ f, poly }], FLIGHT * (0.7 + 0.9 * random()), 0, [random(), random(), random(), random()]);
@@ -208,7 +211,7 @@
 
         // the line drawing: the outline, smaller copies of it inside, and the veins that join them
         const at = (u, v, t) => ({ p: onWing(side, u * t, vc + (v - vc) * t, CAMBER * 4 * t * (1 - t)),
-          s: (1 - Math.min(1, Math.max(0, (side * (HINGE + u * t) - 30) / 45)))   // none under the part that stays whole
+          s: (1 - Math.min(1, Math.max(0, (kept(side, u * t, vc + (v - vc) * t) - 0.62) / 0.36)))   // none under the part that stays whole
             * (FAINT[0] + (FAINT[1] - FAINT[0]) * Math.min(1, Math.hypot(u * t, v * t) / 150)) });
         const line = (a, b) => lines.push(...a.p, ...b.p, a.s, b.s);
         const rings = [...RINGS, 1].map((t) => rim.map(([u, v]) => at(u, v, t)));
