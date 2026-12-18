@@ -255,15 +255,64 @@
 
   // ---------- the crane: its foot is the photograph (static/img/crane.webp, cut by tools/make_crane_texture.py) ----------
 
-  // Everything here is in the photograph's own coordinates, 1400 to its height, and lies flat facing us.
+  // Everything here is in the photograph's own coordinates, 1400 to its height. From where we stand it looks exactly
+  // as the photograph does, but it is not flat: every place in it is some way off along our line of sight, further the
+  // higher it is and the further left, the jib further again, with the jib folded along its near corner into the two
+  // faces of it that show. That is what the pieces come away from, what the lamp lights and what the lens focuses on.
   const CRANE_ART = [322, 540, 592, 1228];   // the part of the photograph in crane.webp: left, top, right, bottom
   const CRANE_UNIT = 0.29, CRANE_MIDDLE = [430, 719];
   const BARE = 590, WHOLE = 990;             // above the first it is all lines, below the second all photograph
   const CRANE_PLATES = 210, CRANE_FLECKS = 520;
+  const CRANE_NEAR = -40;     // how far off its foot is: 0 is where the lens is sharpest
+  const CRANE_RISE = 0.4;     // how much further off it gets for each unit up
+  const CRANE_TURN = 0.3;     // and for each unit to the left
+  const CRANE_SWING = 0.45;   // and how much more again the jib does, for each unit left of its foot
+  const CRANE_FOOT = 458;     // where the jib's foot is, across the photograph
+  const CRANE_FOLD = 0.6;     // how sharply the jib's two faces fall away from its near corner: 0 is flat
+  const CRANE_ROUND = 1;      // how far round from the lamp the right-hand edge of each solid part is turned: 0 is flat
+  // the solid parts: the pedestal, the machinery house and the cab, as [left, right, top, bottom]
+  const CRANE_SOLIDS = [[427, 497, 1083, 1228], [502, 590, 1012, 1086], [373, 418, 1049, 1083]];
 
   function crane(picture) {
     const plates = [], lines = [], [x0, y0, x1, y1] = CRANE_ART, U = CRANE_UNIT;
-    const at = (x, y) => [(x - CRANE_MIDDLE[0]) * U, (y - CRANE_MIDDLE[1]) * U, 0];
+    // the jib: four long tubes, of which the middle two run together halfway down. Each is listed from the tip.
+    const L = [[281, 254], [285, 300], [290, 340], [296, 378], [305, 421], [314, 476], [320, 502], [327, 533], [334, 566], [341, 602], [349, 644], [360, 688], [370, 733], [380, 778], [391, 823], [402, 868], [412, 914], [423, 959], [434, 996]];
+    const M = [[286, 232], [291, 258], [298, 305], [306, 362], [313, 418], [326, 468], [334, 496], [342, 525], [351, 558], [361, 594], [373, 640], [384, 684], [394, 728], [404, 773], [415, 818], [426, 860], [437, 908], [448, 953], [460, 990]];
+    const N = [[288, 236], [299, 290], [306, 318], [313, 352], [321, 384], [330, 420], [341, 472], [346, 499], [352, 530], [359, 562], [367, 599], ...M.slice(10)];
+    const R = [[298, 234], [304, 266], [312, 300], [318, 324], [324, 348], [328, 368], [335, 398], [343, 425], [354, 465], [362, 492], [369, 522], [377, 553], [386, 590], [396, 629], [407, 675], [418, 720], [430, 765], [440, 811], [450, 856], [461, 903], [472, 949], [482, 985]];
+    const LOW = 4;   // where in L and M the lower jib starts: below there its faces have rungs
+    const across = (tube, y) => {   // how far across the photograph a tube is, at a height
+      const i = Math.min(tube.length - 2, Math.max(0, tube.findIndex((q) => q[1] > y) - 1)), a = tube[i], b = tube[i + 1];
+      return y > tube[tube.length - 1][1] ? tube[tube.length - 1][0] : a[0] + (b[0] - a[0]) * Math.min(1, Math.max(0, (y - a[1]) / (b[1] - a[1])));
+    };
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    // how much a place belongs to the jib: all of it out to the right-hand tube, then less, so the sheet bends and doesn't tear
+    const belongs = (x, y) => clamp(1 - (x - across(R, y) - 12) / 30) * clamp((1045 - y) / 50);
+    // the jib's near corner, and where its two faces meet the sheet again on either side
+    const corner = (y) => (across(M, y) + across(N, y)) / 2, half = (y) => Math.max(6, (across(R, y) - across(L, y)) / 2);
+    const CREASES = [(y) => corner(y) - half(y), corner, (y) => corner(y) + half(y)];
+    // how far a place on the jib stands out of the sheet towards us (so below 0), and how far the face there is turned
+    // from the lamp: that is up on our left, so the left face is lit as the photograph has it and the right is in shade
+    const fold = (x, y) => {
+      const out = Math.abs(x - corner(y));
+      return out < half(y) ? [CRANE_FOLD * (out - half(y)), x > corner(y) ? CRANE_FOLD : 0] : [0, 0];
+    };
+    // how far off a place in the photograph is. `jib`: all of it or none, where that is known
+    const depth = (x, y, jib) => {
+      const w = jib === undefined ? belongs(x, y) : +jib;
+      return CRANE_NEAR + ((y1 - y) * CRANE_RISE + (CRANE_FOOT - x) * (CRANE_TURN + CRANE_SWING * w) + fold(x, y)[0] * w) * U;
+    };
+    // a place that far off which we see just where the photograph has it
+    const place = (x, y, z) => [(x - CRANE_MIDDLE[0]) * U * (1 + z / FOV), (y - CRANE_MIDDLE[1]) * U * (1 + z / FOV), z];
+    const at = (x, y, jib) => place(x, y, depth(x, y, jib));
+    // how far a place on a solid part is turned from the lamp: not at all on its left half, more and more across its right
+    const shaded = (x, y) => {
+      const solid = CRANE_SOLIDS.find(([a, b, c, d]) => x >= a && x <= b && y >= c && y <= d);
+      return solid ? CRANE_ROUND * Math.max(0, (2 * x - solid[0] - solid[1]) / (solid[1] - solid[0])) ** 2 : 0;
+    };
+    // which way a piece faces the lamp at a place on it, given how it leans and how its part of the jib is folded
+    const facing = (x, y, lean, folded) => [lean[0] + folded + shaded(x, y), lean[1], -1];
+
     const left = (x, y) => (y - BARE) / (WHOLE - BARE) + 0.26 * noise(x / 45, y / 45);   // as for the wings
 
     // where in the picture there is any crane, so that pieces are only cut from it
@@ -278,9 +327,22 @@
     // one plate, turning about m; `from` is how far away in the picture its paint comes from
     const add = (poly, m, round, stays, own, from = [0, 0]) => {
       const lean = stays < 1 ? [(own[1] - 0.5) * 0.3, (own[2] - 0.5) * 0.3] : [0, 0];   // loose ones sit a little crooked to the light
-      for (let i = 1; i + 1 < poly.length; i++) {
-        for (const [x, y] of [poly[0], poly[i], poly[i + 1]]) {
-          plates.push(...at(x, y), ...lean, -1, ...at(...m), (x + from[0] - x0) / (x1 - x0), (y + from[1] - y0) / (y1 - y0), round, stays, ...own);
+      const middle = at(...m), ys = poly.map((q) => q[1]), top = Math.min(...ys), end = Math.max(...ys);
+      // a piece that lies across a crease is cut along it, so that each part of it is flat
+      let parts = [poly];
+      if (end - top > 0.5 && poly.some((q) => belongs(...q) > 0)) {
+        for (const crease of CREASES) {
+          const nx = end - top, ny = crease(top) - crease(end), k = nx * crease(top) + ny * top;
+          parts = parts.flatMap((q) => [clip(q, nx, ny, k), clip(q, -nx, -ny, -k)]).filter((q) => q.length > 2);
+        }
+      }
+      for (const part of parts) {
+        const mx = part.reduce((s, q) => s + q[0], 0) / part.length, my = part.reduce((s, q) => s + q[1], 0) / part.length;
+        const folded = fold(mx, my)[1] * belongs(mx, my);
+        for (let i = 1; i + 1 < part.length; i++) {
+          for (const [x, y] of [part[0], part[i], part[i + 1]]) {
+            plates.push(...at(x, y), ...facing(x, y, lean, folded), ...middle, (x + from[0] - x0) / (x1 - x0), (y + from[1] - y0) / (y1 - y0), round, stays, ...own);
+          }
         }
       }
     };
@@ -313,18 +375,17 @@
     // the line drawing, traced from the photograph. It gives way to the photograph further down, and is fainter
     // towards the tip of the jib.
     const strength = (y) => (1 - Math.min(1, Math.max(0, ((y - BARE) / (WHOLE - BARE) - 0.4) / 0.4))) * (0.42 + 0.22 * Math.min(1, Math.max(0, (y - 210) / 450)));
-    const run = (pts, by = 1, even = 0) => { for (let i = 1; i < pts.length; i++) lines.push(...at(...pts[i - 1]), ...at(...pts[i]), even || strength(pts[i - 1][1]) * by, even || strength(pts[i][1]) * by); };
+    const onJib = (x, y) => at(x, y, true), onRest = (x, y) => at(x, y, false);
+    // lines are drawn fainter the further off they are, which these are not meant to be: they keep the tone they are given
+    const toned = (p, s) => s / Math.min(1.2, Math.max(0.6, 1 - p[2] / 400));
+    const stroke = (a, b, sa, sb) => lines.push(...a, ...b, toned(a, sa), toned(b, sb));
+    const run = (pts, by = 1, even = 0, to = onJib) => { for (let i = 1; i < pts.length; i++) stroke(to(...pts[i - 1]), to(...pts[i]), even || strength(pts[i - 1][1]) * by, even || strength(pts[i][1]) * by); };
     const mid = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
-    // the jib: four long tubes, of which the middle two run together halfway down
-    const L = [[305, 421], [314, 476], [320, 502], [327, 533], [334, 566], [341, 602], [349, 644], [360, 688], [370, 733], [380, 778], [391, 823], [402, 868], [412, 914], [423, 959], [434, 996]];
-    const M = [[313, 418], [326, 468], [334, 496], [342, 525], [351, 558], [361, 594], [373, 640], [384, 684], [394, 728], [404, 773], [415, 818], [426, 860], [437, 908], [448, 953], [460, 990]];
-    const N = [[330, 420], [341, 472], [346, 499], [352, 530], [359, 562], [367, 599], [373, 640], ...M.slice(7)];
-    const R = [[343, 425], [354, 465], [362, 492], [369, 522], [377, 553], [386, 590], [396, 629], [407, 675], [418, 720], [430, 765], [440, 811], [450, 856], [461, 903], [472, 949], [482, 985]];
-    run([[281, 254], [285, 300], [290, 340], [296, 378], ...L]);
-    run([[286, 232], [291, 258], [298, 305], [306, 362], ...M]);
-    run([[288, 236], [299, 290], [306, 318], [313, 352], [321, 384], ...N.slice(0, 7)]);
-    run([[298, 234], [304, 266], [312, 300], [318, 324], [324, 348], [328, 368], [335, 398], ...R]);
+    run(L);
+    run(M);
+    run(N.slice(0, 12));
+    run(R);
     // its two faces: a rung at each joint, and braces from the middle of the rung and across
     const face = (A, B) => {
       for (let k = 1; k < A.length; k++) {
@@ -334,8 +395,8 @@
         run([B[k - 1], mid(A[k - 1], A[k], 0.52), B[k]], 0.85);
       }
     };
-    face(L, M);
-    face(N, R);
+    face(L.slice(LOW), M.slice(LOW));
+    face(N.slice(5), R.slice(7));
     // nearer the tip the braces just zigzag
     const zigzag = (A, B) => A.forEach((a, k) => { run([B[k], a], 0.85); if (k + 1 < B.length) run([a, B[k + 1]], 0.85); });
     zigzag([[282, 262], [284, 284], [287, 298], [290, 320], [293, 344], [296, 370], [300, 398], [303, 418]], [[291, 258], [293, 272], [297, 290], [299, 308], [302, 332], [306, 362], [310, 392], [313, 418]]);
@@ -346,27 +407,34 @@
     run([[277, 222], [267, 219]]);
     run([[283, 216], [278, 211]]);
     run([[302, 422], [303, 417], [327, 410], [343, 405], [349, 406], [351, 411], [347, 417], [340, 421], [302, 422]]);
-    run([[275, 250], [273, 430], [269, 884]], 1, 0.3);
-    run([[282, 285], [280, 430], [272, 884]], 1, 0.3);
-    run([[266, 884], [275, 884], [274, 892], [267, 892], [266, 884]], 1, 0.6);
-    run([[271, 892], [270, 982]], 1, 0.6);
+    // the ropes hang straight down from the head, as far off as it is
+    const hung = (x, y) => place(x, y, depth(278, 250, true));
+    run([[275, 250], [273, 430], [269, 884]], 1, 0.3, hung);
+    run([[282, 285], [280, 430], [272, 884]], 1, 0.3, hung);
+    run([[266, 884], [275, 884], [274, 892], [267, 892], [266, 884]], 1, 0.6, hung);
+    run([[271, 892], [270, 982]], 1, 0.6, hung);
+    // the stays run from the jib to the frame
     for (const [from, to] of [[[345, 418], [457, 810]], [[346, 418], [459, 810]], [[347, 417], [466, 807]], [[349, 416], [474, 783]], [[350, 414], [482, 790]], [[351, 411], [488, 792]]]) {
-      run([from, mid(from, to, 1 / 3), mid(from, to, 2 / 3), to], 0.55);
+      const a = onJib(...from), b = onRest(...to);
+      for (let i = 0; i < 3; i++) {
+        stroke(a.map((v, k) => v + (b[k] - v) * i / 3), a.map((v, k) => v + (b[k] - v) * (i + 1) / 3),
+          strength(mid(from, to, i / 3)[1]) * 0.55, strength(mid(from, to, (i + 1) / 3)[1]) * 0.55);
+      }
     }
     // the frame that holds the stays
-    run([[445, 817], [462, 808], [478, 793], [487, 792], [494, 806], [496, 826], [514, 829], [508, 835], [442, 839]]);
-    run([[457, 840], [463, 960], [467, 1000]]);
-    run([[470, 836], [473, 960], [475, 1000]]);
-    run([[483, 834], [487, 960], [489, 1000]]);
-    run([[492, 834], [496, 960], [497, 1000]]);
-    run([[494, 838], [538, 996]]);
-    run([[502, 836], [546, 996]]);
-    run([[495, 905], [516, 1000]]);
-    run([[498, 893], [510, 886]]);
-    run([[503, 939], [524, 934], [499, 893], [502, 939]]);
-    run([[514, 977], [534, 971], [514, 938], [514, 977]]);
+    run([[445, 817], [462, 808], [478, 793], [487, 792], [494, 806], [496, 826], [514, 829], [508, 835], [442, 839]], 1, 0, onRest);
+    run([[457, 840], [463, 960], [467, 1000]], 1, 0, onRest);
+    run([[470, 836], [473, 960], [475, 1000]], 1, 0, onRest);
+    run([[483, 834], [487, 960], [489, 1000]], 1, 0, onRest);
+    run([[492, 834], [496, 960], [497, 1000]], 1, 0, onRest);
+    run([[494, 838], [538, 996]], 1, 0, onRest);
+    run([[502, 836], [546, 996]], 1, 0, onRest);
+    run([[495, 905], [516, 1000]], 1, 0, onRest);
+    run([[498, 893], [510, 886]], 1, 0, onRest);
+    run([[503, 939], [524, 934], [499, 893], [502, 939]], 1, 0, onRest);
+    run([[514, 977], [534, 971], [514, 938], [514, 977]], 1, 0, onRest);
 
-    return { plates, lines, sits: (w, h) => {
+    return { plates, lines, soft: 1, sits: (w, h) => {
       const fit = Math.min(h / 326, w / 290);
       return { x: w / 2 - 9 * fit, y: h / 2 + 8 * fit, fit };
     } };
@@ -501,13 +569,14 @@
     }`;
   const LINE_FS = `${HEAD}
     uniform vec3 uInk;
+    uniform float uSoft;     // how far lines go out of focus with distance: 0, not at all
     in float vStrength; in float vZ; in float vSide;
     layout(location = 0) out vec4 oColour;
     layout(location = 1) out vec4 oBlur;
     void main() {
       float a = vStrength * smoothstep(1., ${(Math.max(0, LINE - 1) / (LINE + 1)).toFixed(3)}, abs(vSide)) * clamp(1. - vZ / 400., .6, 1.2);
       oColour = vec4(uInk * a, a);
-      oBlur = vec4(0., 0., 0., a);
+      oBlur = vec4(blurAt(vZ) * uSoft * a, 0., 0., a);
     }`;
 
   const LENS_VS = `#version 300 es
@@ -714,6 +783,7 @@
     gl.depthMask(false);
     common(kit.line);
     gl.uniform3fv(kit.line.at("uInk"), look.ink);
+    gl.uniform1f(kit.line.at("uSoft"), made.soft || 0);
     gl.bindVertexArray(kit.lines);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, made.lines.length / 8);
     gl.disable(gl.BLEND);
